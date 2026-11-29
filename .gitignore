@@ -4,3 +4,7 @@ __pycache__/
 server.log
 kel7-jwt-key.pem
 rootkey.csv
+*.aux
+*.log
+*.out
+*.toc
