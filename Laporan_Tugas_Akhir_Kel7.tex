@@ -65,9 +65,9 @@ Laporan ini mendokumentasikan demonstrasi Broken Authentication pada REST API ya
 
 \subsection{Latar Belakang}
 
-JWT banyak dipakai sebagai access token pada REST API karena server tidak perlu menyimpan session. Token berisi klaim (misalnya identitas dan role pengguna) yang ditandatangani, sehingga server cukup memverifikasi tanda tangan pada setiap request. Keamanan pendekatan ini bergantung penuh pada cara server menerbitkan dan memverifikasi token. Kesalahan implementasi membuat penyerang dapat memalsukan identitas atau menaikkan hak akses tanpa pernah mengetahui password.
+JWT banyak dipakai sebagai access token pada REST API karena server tidak perlu menyimpan session. Token berisi klaim (misalnya identitas dan role pengguna) yang diberi signature, sehingga server cukup memverifikasi signature pada setiap request. Keamanan pendekatan ini bergantung penuh pada cara server menerbitkan dan memverifikasi token. Kesalahan implementasi membuat penyerang dapat memalsukan identitas atau menaikkan hak akses tanpa pernah mengetahui password.
 
-OWASP API Security Top 10 edisi 2023 menempatkan masalah ini pada kategori API2:2023 Broken Authentication. Kategori tersebut mencakup mekanisme autentikasi yang diimplementasikan salah, antara lain menerima token yang tidak ditandatangani atau yang tanda tangannya tidak diverifikasi, memakai secret yang lemah, tidak memvalidasi masa berlaku token, dan tidak membatasi percobaan login berulang.
+OWASP API Security Top 10 edisi 2023 menempatkan masalah ini pada kategori API2:2023 Broken Authentication. Kategori tersebut mencakup mekanisme autentikasi yang diimplementasikan salah, antara lain menerima token yang tidak diberi signature atau yang signature-nya tidak diverifikasi, memakai secret yang lemah, tidak memvalidasi masa berlaku token, dan tidak membatasi percobaan login berulang.
 
 \subsection{Tujuan}
 
@@ -171,7 +171,7 @@ aws ec2 run-instances \
 
 \subsection{Secret Lemah dan Mudah Ditebak}
 
-Token ditandatangani dengan HS256 memakai secret \texttt{"secret"} yang tertulis di kode. Secret sependek dan seumum ini ada di hampir semua wordlist, sehingga dapat ditemukan lewat brute-force terhadap tanda tangan token yang sah.
+Token diberi signature dengan HS256 memakai secret \texttt{"secret"} yang tertulis di kode. Secret sependek dan seumum ini ada di hampir semua wordlist, sehingga dapat ditemukan lewat brute-force terhadap signature token yang sah.
 
 \begin{lstlisting}[style=code]
 JWT_SECRET = "secret"
@@ -180,7 +180,7 @@ JWT_ALGORITHM = "HS256"
 
 \subsection{Tanda Tangan Tidak Diverifikasi dan alg=none Diterima}
 
-Fungsi \texttt{decode\_token\allowbreak\_insecurely()} memanggil \texttt{jwt.decode()} dengan opsi \texttt{verify\allowbreak\_signature} diset \texttt{False}, dan mengizinkan \texttt{"none"} pada daftar algoritma. Server menerima token apa pun yang payload-nya dapat di-decode, termasuk token tanpa tanda tangan sama sekali.
+Fungsi \texttt{decode\_token\allowbreak\_insecurely()} memanggil \texttt{jwt.decode()} dengan opsi \texttt{verify\allowbreak\_signature} diset \texttt{False}, dan mengizinkan \texttt{"none"} pada daftar algoritma. Server menerima token apa pun yang payload-nya dapat di-decode, termasuk token tanpa signature sama sekali.
 
 \begin{lstlisting}[style=code]
 payload = jwt.decode(
@@ -223,7 +223,7 @@ TARGET_URL=http://15.232.134.67:5050 ./venv/bin/python attack_3_privilege_escala
 
 \subsection{Serangan 1: Brute-force Secret JWT}
 
-Skrip \texttt{attack\_1\_bruteforce\_secret.py} login sebagai \texttt{alice} untuk mendapatkan token sah, lalu mencoba memverifikasi tanda tangan token dengan wordlist sepuluh secret umum memakai PyJWT. Secret yang berhasil memverifikasi tanda tangan adalah secret server. Dengan secret tersebut penyerang dapat menandatangani token apa pun. Hasilnya, secret ditemukan pada percobaan keenam.
+Skrip \texttt{attack\_1\_bruteforce\_secret.py} login sebagai \texttt{alice} untuk mendapatkan token sah, lalu mencoba memverifikasi signature token dengan wordlist sepuluh secret umum memakai PyJWT. Secret yang berhasil memverifikasi signature adalah secret server. Dengan secret tersebut penyerang dapat memberi signature pada token apa pun. Hasilnya, secret ditemukan pada percobaan keenam.
 
 \begin{lstlisting}[style=log]
 === Attack 1: Brute-force the JWT secret ===
@@ -251,7 +251,7 @@ Skrip \texttt{attack\_1\_bruteforce\_secret.py} login sebagai \texttt{alice} unt
 
 \subsection{Serangan 2: Forgery Token alg=none}
 
-Skrip \texttt{attack\_2\_alg\_none\_forgery.py} membuat token dengan header \texttt{alg} bernilai \texttt{none}, payload untuk \texttt{alice}, dan segmen tanda tangan kosong. Token dikirim ke \texttt{GET /profile} tanpa login. Server menerimanya dengan status 200.
+Skrip \texttt{attack\_2\_alg\_none\_forgery.py} membuat token dengan header \texttt{alg} bernilai \texttt{none}, payload untuk \texttt{alice}, dan segmen signature kosong. Token dikirim ke \texttt{GET /profile} tanpa login. Server menerimanya dengan status 200.
 
 \begin{lstlisting}[style=log]
 === Attack 2: Forge token with alg 'none' ===
@@ -332,7 +332,7 @@ if not JWT_SECRET:
 
 \subsection{Algoritma Dikunci HS256 dan Klaim Wajib}
 
-Pada \texttt{jwt.decode()} daftar algoritma hanya berisi HS256, tanda tangan selalu diverifikasi, dan klaim \texttt{exp}, \texttt{iat}, \texttt{sub}, \texttt{jti} wajib ada. Token \texttt{alg=none} atau token tanpa \texttt{exp} ditolak. Token juga memuat klaim \texttt{type} (\texttt{access} atau \texttt{refresh}) yang dicek agar refresh token tidak dapat dipakai sebagai access token.
+Pada \texttt{jwt.decode()} daftar algoritma hanya berisi HS256, signature selalu diverifikasi, dan klaim \texttt{exp}, \texttt{iat}, \texttt{sub}, \texttt{jti} wajib ada. Token \texttt{alg=none} atau token tanpa \texttt{exp} ditolak. Token juga memuat klaim \texttt{type} (\texttt{access} atau \texttt{refresh}) yang dicek agar refresh token tidak dapat dipakai sebagai access token.
 
 \begin{lstlisting}[style=code]
 payload = jwt.decode(
@@ -412,7 +412,7 @@ TARGET_URL=http://15.232.134.67:5051 ./venv/bin/python attack_2_alg_none_forgery
 TARGET_URL=http://15.232.134.67:5051 ./venv/bin/python attack_3_privilege_escalation.py
 \end{lstlisting}
 
-Pada serangan 1, login berhasil dan menghasilkan access token serta refresh token, tetapi seluruh sepuluh secret pada wordlist gagal memverifikasi tanda tangan.
+Pada serangan 1, login berhasil dan menghasilkan access token serta refresh token, tetapi seluruh sepuluh secret pada wordlist gagal memverifikasi signature.
 
 \begin{lstlisting}[style=log]
 === Attack 1: Brute-force the JWT secret ===
@@ -556,7 +556,7 @@ Pada serangan 3, token \texttt{alice} yang sah tetap mendapat 403 di \texttt{/ad
 \toprule
 \textbf{Extra} & \textbf{Pemeriksaan} & \textbf{Hasil} \\
 \midrule
-1 & Token HS256 ditandatangani dengan secret tebakan, \texttt{role=admin} & 401, ditolak \\
+1 & Token HS256 diberi signature dengan secret tebakan, \texttt{role=admin} & 401, ditolak \\
 2 & Token tanpa \texttt{exp} & 401, ditolak \\
 3 & Expiry (\texttt{ACCESS\_TTL=2}) & 200 langsung, 401 setelah 3 detik \\
 4 & Rotasi refresh token & Refresh pertama 200, pemakaian ulang 401, refresh token sebagai access token 401 \\
