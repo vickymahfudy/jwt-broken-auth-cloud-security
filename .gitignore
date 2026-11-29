@@ -2,3 +2,5 @@ venv/
 __pycache__/
 *.pyc
 server.log
+kel7-jwt-key.pem
+rootkey.csv

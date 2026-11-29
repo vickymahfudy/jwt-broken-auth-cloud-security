@@ -8,8 +8,9 @@ exploit it.
 Steps so far: (1) the vulnerable API and three attack scripts, proven
 to work (`ATTACK_RESULTS.md`); (2) a secure version of the same API
 (`app_secure.py`), against which the same three attacks fail
-(`DEFENSE_RESULTS.md`). Cloud deployment is a later step and is not
-included here.
+(`DEFENSE_RESULTS.md`); (3) deployment of both APIs to an AWS EC2
+instance, with the same attacks/defenses re-verified over the network
+(`CLOUD_DEPLOYMENT.md`).
 
 ## What's in this folder
 
