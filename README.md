@@ -18,6 +18,7 @@ included here.
 - `attack_2_alg_none_forgery.py` — forges an unsigned (`alg: none`) token.
 - `attack_3_privilege_escalation.py` — tampers the `role` claim to reach `/admin`.
 - `app_secure.py` — the hardened Flask API (port 5051).
+- `defense_checks.py` — reproduces the extra checks (Extra 1-6) of `DEFENSE_RESULTS.md`.
 - `requirements.txt` — Python dependencies.
 - `ATTACK_RESULTS.md` — real terminal output from running each attack
   against the running API, proving all three attacks succeed.
@@ -109,16 +110,17 @@ Same endpoints as the vulnerable API (`POST /login`, `GET /profile`,
 `GET /admin`) plus `POST /refresh` and `POST /logout`. It listens on
 `http://127.0.0.1:5051`, so both versions can run side by side.
 
-```bash
-./venv/bin/python app_secure.py
-```
-
-For anything beyond local development, set a strong secret first. The
-built-in default is public (it is in the repo) and prints a warning:
+`JWT_SECRET` is required. Without it the server exits with an error
+instead of starting. Set a strong secret first:
 
 ```bash
 export JWT_SECRET="$(./venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+./venv/bin/python app_secure.py
 ```
+
+For local development only, `ALLOW_DEV_SECRET=1` lets the server start
+without `JWT_SECRET` using a random secret generated at startup (with a
+warning; tokens become invalid after a restart).
 
 Optional environment variables: `ACCESS_TTL` (default 300 s),
 `REFRESH_TTL` (3600 s), `LOGIN_MAX_ATTEMPTS` (10), `LOGIN_WINDOW`
@@ -142,6 +144,10 @@ export TARGET_URL=http://127.0.0.1:5051
 ./venv/bin/python attack_3_privilege_escalation.py
 ```
 
+`defense_checks.py` reproduces the extra checks of `DEFENSE_RESULTS.md`
+(expiry, refresh rotation, logout, rate limit). It starts and stops its
+own server instances, so run it with `./venv/bin/python defense_checks.py`.
+
 All three report `FAILED`, which is the expected result here. Real
 output is in `DEFENSE_RESULTS.md`. Note that `/login` is rate limited
 (10 requests per 60 s per IP by default), so wait a minute between
@@ -151,7 +157,7 @@ many repeated runs.
 
 | Weakness | `app_vulnerable.py` | `app_secure.py` |
 |---|---|---|
-| JWT secret | Hardcoded `"secret"` | From `JWT_SECRET` env var, long random value |
+| JWT secret | Hardcoded `"secret"` | From `JWT_SECRET` env var, server refuses to start without it |
 | Algorithm | Any, including `none`, no signature check | Pinned to HS256 on encode and decode |
 | Expiry | No `exp` | `exp` required and verified, 5 min access token |
 | Session renewal | None | Refresh token with rotation (`/refresh`) |
@@ -161,4 +167,6 @@ many repeated runs.
 | Passwords | Plain text in store | Hashed (werkzeug) |
 
 The rate limiter, denylist and refresh state are in memory and
-per process, which is enough for this lab but not for production.
+per process, which is enough for this lab but not for production. Known
+limits (idle rate-limiter keys not evicted, reuse of a rotated refresh
+token does not revoke the new one) are listed in `DEFENSE_RESULTS.md`.

@@ -6,8 +6,8 @@ GET /profile, GET /admin) with these mitigations, one per weakness of
 the vulnerable API:
 
   1. Strong JWT secret read from the environment (JWT_SECRET), not
-     hardcoded. The built-in default is for LOCAL DEVELOPMENT ONLY and
-     MUST be replaced in production.
+     hardcoded. The server refuses to start without it, unless
+     ALLOW_DEV_SECRET=1 (random per-run secret, development only).
   2. Algorithm pinned to HS256 on both encode and decode. Tokens with
      alg "none" or any other algorithm are rejected. Signature is always
      verified.
@@ -22,11 +22,13 @@ the vulnerable API:
   7. In-memory denylist (revocation) by "jti", used by POST /logout.
 
 Run:
-    python app_secure.py
+    JWT_SECRET=... python app_secure.py
 Server listens on http://127.0.0.1:5051 (the vulnerable API uses 5050).
 """
 
 import os
+import secrets
+import sys
 import time
 import uuid
 import threading
@@ -38,14 +40,20 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 
 # --- Mitigation 1: secret from environment -----------------------------
-# The default below is a long random-looking value so local runs work out
-# of the box, but it is public (it is in the repo). CHANGE IT IN PRODUCTION:
+# JWT_SECRET is required. If it is missing the server refuses to start,
+# because any value kept in the repo would be public. For local
+# development only, ALLOW_DEV_SECRET=1 allows a random secret generated at
+# startup (tokens stop working after a restart).
 #   export JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
-_DEV_DEFAULT_SECRET = "dev-only-CHANGE-ME-in-production-9f3c1b7a5e2d48c6b0a1f7e3d9c4b8a2"
-JWT_SECRET = os.environ.get("JWT_SECRET", _DEV_DEFAULT_SECRET)
-if JWT_SECRET == _DEV_DEFAULT_SECRET:
-    print("WARNING: using the development default JWT_SECRET. "
-          "Set the JWT_SECRET environment variable in production.")
+JWT_SECRET = os.environ.get("JWT_SECRET")
+if not JWT_SECRET:
+    if os.environ.get("ALLOW_DEV_SECRET") == "1":
+        JWT_SECRET = secrets.token_urlsafe(48)
+        print("WARNING: JWT_SECRET is not set. Using a random secret generated "
+              "at startup because ALLOW_DEV_SECRET=1. DEVELOPMENT MODE ONLY.")
+    else:
+        sys.exit("ERROR: JWT_SECRET is not set. Set it, or set ALLOW_DEV_SECRET=1 "
+                 "for local development only. Refusing to start.")
 
 # --- Mitigation 2: algorithm pinned ------------------------------------
 JWT_ALGORITHM = "HS256"

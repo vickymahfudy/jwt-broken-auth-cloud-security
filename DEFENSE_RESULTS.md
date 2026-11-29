@@ -7,9 +7,11 @@ This file is laid out like `ATTACK_RESULTS.md` so the two can be read
 side by side.
 
 - Target: `http://127.0.0.1:5051` (secure Flask API, `app_secure.py`)
-- Date of run: Sun Nov 29 13:52 WIB 2026
+- Date of run: Sun Nov 29 13:57 WIB 2026 (final build of `app_secure.py`, all
+  transcripts below come from this one build)
 - Python: 3.14.3, Flask 3.0.3, PyJWT 2.9.0, requests 2.32.3 (see `requirements.txt`)
-- Server started with the development default `JWT_SECRET` (no env var set).
+- Server started with a random `JWT_SECRET` set through the environment (the
+  server refuses to start without one, unless `ALLOW_DEV_SECRET=1`).
 - The attack scripts were changed only to read the target from `TARGET_URL`
   and to accept the `access_token` field returned by the secure `/login`
   (plus a `sub` claim in the forged payloads, which the secure API expects).
@@ -31,11 +33,11 @@ Script: `attack_1_bruteforce_secret.py`
 
 [*] Step 1: logging in as regular user 'alice' to get a real token
     POST /login -> status 200
-    body: {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiIzZGEwNDE4YzJiZjc0NTIwYWI2NDMwMGQxNzI0NjQ1YiIsImlhdCI6MTc5NTkzNTEzNiwiZXhwIjoxNzk1OTM1NDM2fQ.DM4UzeHJbgjeOh0Ct8p-v21KPiecUUC0Z0ab5JIcVKo","expires_in":300,"refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJyZWZyZXNoIiwianRpIjoiMjRkNWRjM2RmMDhjNDdjNDliMTY3MTdiY2M1NDE1OTQiLCJpYXQiOjE3OTU5MzUxMzYsImV4cCI6MTc5NTkzODczNn0.RbGdteRYmFVWM9YLDjzJYc1htBv-bFF3KxrJz-BJPx0","token_type":"Bearer"}
+    body: {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiJiOTc5NzBhMjU5N2M0ZTczYmZjN2UyZDkyZDMzMTc1MyIsImlhdCI6MTc5NTkzNTQ1NSwiZXhwIjoxNzk1OTM1NzU1fQ.m7Ph2iLv0CvkUTIj-Zb46LN2rhk5D1IAH2lTuE5PM54","expires_in":300,"refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJyZWZyZXNoIiwianRpIjoiMmUyZjdiNjE3OGI2NGYwOTkyYWMwYTA0NzhmMjViNjUiLCJpYXQiOjE3OTU5MzU0NTUsImV4cCI6MTc5NTkzOTA1NX0.ZT7B4SfVqPIuhAwxcMETxvRZeJEqmfWgE_gt8HXV4WQ","token_type":"Bearer"}
 
 
 [*] Captured token:
-    eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiIzZGEwNDE4YzJiZjc0NTIwYWI2NDMwMGQxNzI0NjQ1YiIsImlhdCI6MTc5NTkzNTEzNiwiZXhwIjoxNzk1OTM1NDM2fQ.DM4UzeHJbgjeOh0Ct8p-v21KPiecUUC0Z0ab5JIcVKo
+    eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiJiOTc5NzBhMjU5N2M0ZTczYmZjN2UyZDkyZDMzMTc1MyIsImlhdCI6MTc5NTkzNTQ1NSwiZXhwIjoxNzk1OTM1NzU1fQ.m7Ph2iLv0CvkUTIj-Zb46LN2rhk5D1IAH2lTuE5PM54
 
 [*] Step 2: trying common secrets against the token signature
     tried '123456' -> failed (bad signature)
@@ -94,7 +96,7 @@ Script: `attack_3_privilege_escalation.py`
 
 [*] Step 1: logging in as regular user 'alice'
     POST /login -> status 200
-    body: {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiIwNzQzYmE5ZjQ1MWE0ZTYzYmUzYjNhYWIxYWI4ZGJiYyIsImlhdCI6MTc5NTkzNTEzNywiZXhwIjoxNzk1OTM1NDM3fQ.EGarRldgwP5saCPASJcfK2ZYKrTVlWx-tBEUvgH0ZMs","expires_in":300,"refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJyZWZyZXNoIiwianRpIjoiNGI0N2RmZjE3ZmQ5NDNlNDg3NzI1OWQ1MjBkODA4ZjMiLCJpYXQiOjE3OTU5MzUxMzcsImV4cCI6MTc5NTkzODczN30.OChExGgn70mfaULLTTEWRBTOZvUGm6La5zUXvS9njoM","token_type":"Bearer"}
+    body: {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJhY2Nlc3MiLCJqdGkiOiIyMzhiMDM3ZTZjMTc0NTlmYjdjY2RhNTEyNzNiOTBhNCIsImlhdCI6MTc5NTkzNTQ1NSwiZXhwIjoxNzk1OTM1NzU1fQ.cor1RXvxrn9QKllS-JaCQIyHKElBLo7kHn13KfAyXzE","expires_in":300,"refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsInR5cGUiOiJyZWZyZXNoIiwianRpIjoiMDk5ZmU2MDUwMTlmNDY0Y2JkOGYwNzU0YzBhYTYwMGEiLCJpYXQiOjE3OTU5MzU0NTUsImV4cCI6MTc5NTkzOTA1NX0.4gLWXCMVBcbZzPu9VBrWDXx8uOM61LKqOgGgXrFgdzk","token_type":"Bearer"}
 
 
 [*] Step 2: confirming the real user token CANNOT access /admin
@@ -124,13 +126,11 @@ a token has no effect.
 
 ## Additional checks of the other mitigations
 
-These were run against the same secure server (port 5051) with an
-inline Python script using `requests` and `pyjwt`. Checks 3, 4 and 6
-used a second instance on port 5052 started with `ACCESS_TTL=2` so
-expiry is observable within seconds; the instance on 5051 uses the
-default 300 s access token lifetime. The `PORT` environment variable
-was added to `app_secure.py` after the main run to start that second
-instance. It does not change behavior (default stays 5051).
+Produced by `defense_checks.py` (run `./venv/bin/python defense_checks.py`).
+The script starts its own `app_secure.py` instances with a random
+`JWT_SECRET` and stops them at the end: port 5061 with default settings
+(Extra 1, 2, 4, 5) and port 5062 with `ACCESS_TTL=2` so expiry is
+observable within seconds (Extra 3, 6).
 
 ```
 --- Extra 1: role tampering with a token re-signed using guessed secret 'secret' (HS256) ---
@@ -159,7 +159,7 @@ instance. It does not change behavior (default stays 5051).
     attempt  6: status 401 {"error":"invalid credentials"}  Retry-After=None
     attempt  7: status 401 {"error":"invalid credentials"}  Retry-After=None
     attempt  8: status 401 {"error":"invalid credentials"}  Retry-After=None
-    attempt  9: status 401 {"error":"invalid credentials"}  Retry-After=None
+    attempt  9: status 429 {"error":"too many login attempts, try again later"}  Retry-After=60
     attempt 10: status 429 {"error":"too many login attempts, try again later"}  Retry-After=60
     attempt 11: status 429 {"error":"too many login attempts, try again later"}  Retry-After=60
     attempt 12: status 429 {"error":"too many login attempts, try again later"}  Retry-After=60
@@ -176,8 +176,9 @@ instance. It does not change behavior (default stays 5051).
 - Extra 5: after `/logout` the access and refresh tokens are on the
   denylist and are rejected.
 - Extra 6: after the limit the server answers 429 with `Retry-After`.
-  (The first request in that instance was a successful login, which
-  also counts toward the limit, so the 10th request was already blocked.)
+  (Two successful logins on that instance, one in Extra 3 and one before
+  the loop, also count toward the limit, so the 9th wrong attempt was
+  already blocked.)
 
 ---
 
@@ -194,5 +195,16 @@ instance. It does not change behavior (default stays 5051).
 
 Limits of this demo: the rate limiter, denylist and refresh-token
 state are in memory and per process (lost on restart, not shared
-between workers). A production deployment would need a shared store
+between workers). Two further known design limits:
+
+- `_login_attempts` is keyed by `remote_addr` and idle keys are never
+  evicted, so memory grows with the number of distinct client IPs. Behind
+  a proxy all clients would also share one bucket.
+- Reusing an already rotated refresh token is rejected (401), but it does
+  not revoke the new refresh token issued by that rotation, so a stolen
+  and a legitimate token can both be used until one is rotated again.
+
+Both are accepted for this lab. A production deployment would use a
+shared store with expiry (for example Redis) and revoke the whole token
+family on refresh reuse. A production deployment would need a shared store
 such as Redis, HTTPS, and a real secret set through `JWT_SECRET`.
