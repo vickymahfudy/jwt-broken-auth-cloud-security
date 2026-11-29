@@ -5,9 +5,11 @@ intentionally vulnerable Flask REST API demonstrating Broken
 Authentication via weak JWT handling, plus Python attack scripts that
 exploit it.
 
-This is **Step 1 & 2 only**: build the vulnerable API and prove the
-attacks work. The secure/mitigated version of the API is a separate,
-later step and is **not** included here.
+Steps so far: (1) the vulnerable API and three attack scripts, proven
+to work (`ATTACK_RESULTS.md`); (2) a secure version of the same API
+(`app_secure.py`), against which the same three attacks fail
+(`DEFENSE_RESULTS.md`). Cloud deployment is a later step and is not
+included here.
 
 ## What's in this folder
 
@@ -15,9 +17,13 @@ later step and is **not** included here.
 - `attack_1_bruteforce_secret.py` — brute-forces the weak JWT secret.
 - `attack_2_alg_none_forgery.py` — forges an unsigned (`alg: none`) token.
 - `attack_3_privilege_escalation.py` — tampers the `role` claim to reach `/admin`.
+- `app_secure.py` — the hardened Flask API (port 5051).
 - `requirements.txt` — Python dependencies.
 - `ATTACK_RESULTS.md` — real terminal output from running each attack
   against the running API, proving all three attacks succeed.
+- `DEFENSE_RESULTS.md` — real output of the same attacks against
+  `app_secure.py`, proving all three fail, plus checks of expiry,
+  refresh, revocation and rate limiting.
 
 ## Vulnerabilities implemented on purpose
 
@@ -94,3 +100,65 @@ body, so the exploitation is visible step by step.
 See `ATTACK_RESULTS.md` for the actual captured output from running
 all three scripts against the live server, confirming all three
 attacks succeeded.
+
+---
+
+## Secure version (`app_secure.py`)
+
+Same endpoints as the vulnerable API (`POST /login`, `GET /profile`,
+`GET /admin`) plus `POST /refresh` and `POST /logout`. It listens on
+`http://127.0.0.1:5051`, so both versions can run side by side.
+
+```bash
+./venv/bin/python app_secure.py
+```
+
+For anything beyond local development, set a strong secret first. The
+built-in default is public (it is in the repo) and prints a warning:
+
+```bash
+export JWT_SECRET="$(./venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+```
+
+Optional environment variables: `ACCESS_TTL` (default 300 s),
+`REFRESH_TTL` (3600 s), `LOGIN_MAX_ATTEMPTS` (10), `LOGIN_WINDOW`
+(60 s), `PORT` (5051).
+
+`POST /login` returns `access_token`, `refresh_token`, `expires_in`.
+`POST /refresh` with `{"refresh_token": ...}` returns a new pair and
+revokes the used refresh token. `POST /logout` (with the access token
+in `Authorization`, and optionally `{"refresh_token": ...}`) revokes
+the tokens.
+
+### Re-running the attacks against the secure API
+
+The attack scripts read the target from `TARGET_URL` (default is the
+vulnerable API on 5050):
+
+```bash
+export TARGET_URL=http://127.0.0.1:5051
+./venv/bin/python attack_1_bruteforce_secret.py
+./venv/bin/python attack_2_alg_none_forgery.py
+./venv/bin/python attack_3_privilege_escalation.py
+```
+
+All three report `FAILED`, which is the expected result here. Real
+output is in `DEFENSE_RESULTS.md`. Note that `/login` is rate limited
+(10 requests per 60 s per IP by default), so wait a minute between
+many repeated runs.
+
+### Vulnerable vs secure
+
+| Weakness | `app_vulnerable.py` | `app_secure.py` |
+|---|---|---|
+| JWT secret | Hardcoded `"secret"` | From `JWT_SECRET` env var, long random value |
+| Algorithm | Any, including `none`, no signature check | Pinned to HS256 on encode and decode |
+| Expiry | No `exp` | `exp` required and verified, 5 min access token |
+| Session renewal | None | Refresh token with rotation (`/refresh`) |
+| Role | Trusted from the token claim | Looked up server-side from `sub` |
+| Brute-force on login | Unlimited | 10 attempts per 60 s per IP, then 429 |
+| Logout / revocation | None | `jti` denylist (`/logout`) |
+| Passwords | Plain text in store | Hashed (werkzeug) |
+
+The rate limiter, denylist and refresh state are in memory and
+per process, which is enough for this lab but not for production.
