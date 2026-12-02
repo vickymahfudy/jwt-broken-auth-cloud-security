@@ -1,0 +1,7 @@
+TARGET_URL=http://16.78.108.70:5050 python attack_1_bruteforce_secret.py
+TARGET_URL=http://16.78.108.70:5050 python attack_2_alg_none_forgery.py
+TARGET_URL=http://16.78.108.70:5050 python attack_3_privilege_escalation.py
+
+TARGET_URL=http://16.78.108.70:5051 python attack_1_bruteforce_secret.py
+TARGET_URL=http://16.78.108.70:5051 python attack_2_alg_none_forgery.py
+TARGET_URL=http://16.78.108.70:5051 python attack_3_privilege_escalation.py

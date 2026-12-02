@@ -62,7 +62,7 @@ JWT_ALGORITHM = "HS256"
 ACCESS_TTL = int(os.environ.get("ACCESS_TTL", "300"))        # 5 minutes
 REFRESH_TTL = int(os.environ.get("REFRESH_TTL", "3600"))     # 1 hour
 
-# --- Mitigation 6: login rate limit -------------------------------------
+# --- Mitigation 5: login rate limit -------------------------------------
 LOGIN_MAX_ATTEMPTS = int(os.environ.get("LOGIN_MAX_ATTEMPTS", "10"))
 LOGIN_WINDOW = int(os.environ.get("LOGIN_WINDOW", "60"))     # seconds
 
